@@ -3,6 +3,7 @@ package artifacts.event;
 import artifacts.integration.TalentsCompat;
 import artifacts.item.UmbrellaItem;
 import artifacts.item.wearable.belt.CloudInABottleItem;
+import artifacts.item.wearable.belt.AntidoteVesselItem;
 import artifacts.item.wearable.hands.VampiricGloveItem;
 import artifacts.item.wearable.head.DrinkingHatItem;
 import artifacts.registry.ModGameRules;
@@ -16,6 +17,7 @@ import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 
 import java.util.UUID;
@@ -35,6 +37,11 @@ public class ArtifactEventsForge {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, ArtifactEventsForge::onLivingFall);
         MinecraftForge.EVENT_BUS.addListener(ArtifactEventsForge::onLivingUpdate);
         MinecraftForge.EVENT_BUS.addListener(ArtifactEventsForge::onDrinkingHatItemUse);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ArtifactEventsForge::onMobEffectAdded);
+    }
+
+    private static void onMobEffectAdded(MobEffectEvent.Added event) {
+        AntidoteVesselItem.onEffectAdded(event.getEntity(), event.getOldEffectInstance(), event.getEffectInstance());
     }
 
     private static void onLivingDamage(LivingDamageEvent event) {

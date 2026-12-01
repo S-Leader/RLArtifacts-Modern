@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "accessors.LivingEntityAccessor",
+    "accessors.MobEffectInstanceAccessor",
     "accessors.MobAccessor",
     "debug.TagLoaderMixin",
     "gamerule.BooleanValueInvoker",
