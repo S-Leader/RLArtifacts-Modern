@@ -3,14 +3,10 @@ package artifacts.item.wearable.hands;
 import artifacts.entity.ElectricSparkEntity;
 import artifacts.registry.ModGameRules;
 import artifacts.registry.ModItems;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.List;
 
 /**
  * Vampiric glove variant that sprays lingering, gravity-affected sparks.
