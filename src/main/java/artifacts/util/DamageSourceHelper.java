@@ -20,8 +20,9 @@ public class DamageSourceHelper {
     }
 
     public static boolean isMeleeAttack(DamageSource source) {
-        if (ModList.get().isLoaded("pml")) return PMLCompat.isPMLMeleeAttack(source);
-        return !source.isIndirect() && (source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+        return !source.isIndirect() &&
+                ((source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO))
+                        || (ModList.get().isLoaded("pml") && PMLCompat.isPMLMeleeAttack(source)));
     }
 
     public static boolean shouldDestroyWornItemsOnDeath(LivingEntity entity) {
