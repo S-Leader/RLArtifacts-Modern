@@ -44,18 +44,12 @@ public class ElectricShockGloveItem extends VampiricGloveItem {
         }
 
         Vec3 look = attacker.getLookAngle().normalize();
-        Vec3 origin = attacker.position()
-                .add(0.0D, attacker.getBbHeight() * 0.62D, 0.0D)
-                .add(look.scale(0.55D));
+        Vec3 origin = attacker.position().add(0.0D, attacker.getBbHeight() * 0.62D, 0.0D).add(look.scale(0.55D));
 
         for (int i = 0; i < sparkCount; i++) {
             ElectricSparkEntity spark = new ElectricSparkEntity(level, attacker);
             spark.setPos(origin.x, origin.y, origin.z);
-            spark.setDeltaMovement(
-                    look.x * 0.72D + attacker.getRandom().nextGaussian() * 0.12D,
-                    look.y * 0.38D + 0.18D + attacker.getRandom().nextDouble() * 0.10D,
-                    look.z * 0.72D + attacker.getRandom().nextGaussian() * 0.12D
-            );
+            spark.setDeltaMovement(look.x * 0.72D + attacker.getRandom().nextGaussian() * 0.12D, look.y * 0.38D + 0.18D + attacker.getRandom().nextDouble() * 0.10D, look.z * 0.72D + attacker.getRandom().nextGaussian() * 0.12D);
             level.addFreshEntity(spark);
         }
         return sparkCount;
@@ -64,11 +58,5 @@ public class ElectricShockGloveItem extends VampiricGloveItem {
     @Override
     public boolean hasNonCosmeticEffects() {
         return true;
-    }
-
-    @Override
-    protected void addEffectsTooltip(ItemStack stack, List<MutableComponent> tooltip) {
-        super.addEffectsTooltip(stack, tooltip);
-        tooltip.add(tooltipLine("sparks"));
     }
 }

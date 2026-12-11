@@ -2,8 +2,8 @@ package artifacts.event;
 
 import artifacts.integration.TalentsCompat;
 import artifacts.item.UmbrellaItem;
-import artifacts.item.wearable.belt.CloudInABottleItem;
 import artifacts.item.wearable.belt.AntidoteVesselItem;
+import artifacts.item.wearable.belt.CloudInABottleItem;
 import artifacts.item.wearable.hands.VampiricGloveItem;
 import artifacts.item.wearable.head.DrinkingHatItem;
 import artifacts.registry.ModGameRules;
@@ -13,11 +13,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.eventbus.api.EventPriority;
 
 import java.util.UUID;

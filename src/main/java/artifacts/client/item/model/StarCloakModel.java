@@ -10,6 +10,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 
 public class StarCloakModel extends HumanoidModel<LivingEntity> {
@@ -38,7 +39,7 @@ public class StarCloakModel extends HumanoidModel<LivingEntity> {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
         // The 1.12 layer rendered the hood up only when the head was uncovered.
-        boolean renderHoodUp = entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+        boolean renderHoodUp = entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
                 && !ModItems.PLASTIC_DRINKING_HAT.get().isEquippedBy(entity);
         hoodUp.visible = renderHoodUp;
         hoodDown.visible = !renderHoodUp;

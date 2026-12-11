@@ -41,12 +41,7 @@ public class MimicEntity extends Mob implements Enemy {
     }
 
     public static AttributeSupplier.Builder createMobAttributes() {
-        return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 60)
-                .add(Attributes.FOLLOW_RANGE, 16)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
-                .add(Attributes.MOVEMENT_SPEED, 0.8)
-                .add(Attributes.ATTACK_DAMAGE, 5);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.MOVEMENT_SPEED, 0.8).add(Attributes.ATTACK_DAMAGE, 5);
     }
 
     public void setFacing(Direction facing) {
@@ -133,12 +128,7 @@ public class MimicEntity extends Mob implements Enemy {
     public void playerTouch(Player player) {
         super.playerTouch(player);
         // noinspection ConstantConditions
-        if (
-                attackCooldown <= 0
-                        && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL
-                        && distanceToSqr(player.getBoundingBox().getCenter().subtract(0, getBoundingBox().getYsize() / 2, 0)) < 1
-                        && player.hurt(damageSources().mobAttack(this), (float) getAttribute(Attributes.ATTACK_DAMAGE).getValue())
-        ) {
+        if (attackCooldown <= 0 && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL && distanceToSqr(player.getBoundingBox().getCenter().subtract(0, getBoundingBox().getYsize() / 2, 0)) < 1 && player.hurt(damageSources().mobAttack(this), (float) getAttribute(Attributes.ATTACK_DAMAGE).getValue())) {
             attackCooldown = 20;
             doEnchantDamageEffects(this, player);
         }
@@ -205,10 +195,7 @@ public class MimicEntity extends Mob implements Enemy {
         public boolean canUse() {
             LivingEntity target = mimic.getTarget();
 
-            return target instanceof Player player
-                    && player.isAlive()
-                    && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL
-                    && !player.getAbilities().invulnerable;
+            return target instanceof Player player && player.isAlive() && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL && !player.getAbilities().invulnerable;
         }
 
         @Override
@@ -221,11 +208,7 @@ public class MimicEntity extends Mob implements Enemy {
         public boolean canContinueToUse() {
             LivingEntity target = mimic.getTarget();
 
-            return target instanceof Player player
-                    && player.isAlive()
-                    && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL
-                    && !player.getAbilities().invulnerable
-                    && --timeRemaining > 0;
+            return target instanceof Player player && player.isAlive() && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL && !player.getAbilities().invulnerable && --timeRemaining > 0;
         }
 
         @Override

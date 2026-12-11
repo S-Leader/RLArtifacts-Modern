@@ -15,9 +15,7 @@ public class VampiricGloveItem extends WearableArtifactItem {
 
     @Override
     public boolean hasNonCosmeticEffects() {
-        return ModGameRules.VAMPIRIC_GLOVE_ABSORPTION_RATIO.get() > 0
-                && ModGameRules.VAMPIRIC_GLOVE_MAX_HEALING_PER_HIT.get() > 0
-                && ModGameRules.VAMPIRIC_GLOVE_ABSORPTION_CHANCE.get() > 0;
+        return ModGameRules.VAMPIRIC_GLOVE_ABSORPTION_RATIO.get() > 0 && ModGameRules.VAMPIRIC_GLOVE_MAX_HEALING_PER_HIT.get() > 0 && ModGameRules.VAMPIRIC_GLOVE_ABSORPTION_CHANCE.get() > 0;
     }
 
     @Override
@@ -41,9 +39,7 @@ public class VampiricGloveItem extends WearableArtifactItem {
         }
 
         VampiricGloveItem glove = (VampiricGloveItem) ModItems.VAMPIRIC_GLOVE.get();
-        if (glove.isEquippedBy(attacker)
-                && !glove.isOnCooldown(attacker)
-                && absorbHealth(entity, attacker, amount)) {
+        if (glove.isEquippedBy(attacker) && !glove.isOnCooldown(attacker) && absorbHealth(entity, attacker, amount)) {
             glove.addCooldown(attacker, ModGameRules.VAMPIRIC_GLOVE_COOLDOWN.get());
         }
     }

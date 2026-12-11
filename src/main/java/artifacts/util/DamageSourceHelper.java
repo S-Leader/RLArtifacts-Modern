@@ -1,10 +1,12 @@
 package artifacts.util;
 
+import artifacts.integration.PMLCompat;
 import artifacts.mixins.accessors.LivingEntityAccessor;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 public class DamageSourceHelper {
@@ -18,10 +20,8 @@ public class DamageSourceHelper {
     }
 
     public static boolean isMeleeAttack(DamageSource source) {
-        return !source.isIndirect()
-                && (source.is(DamageTypes.MOB_ATTACK)
-                || source.is(DamageTypes.PLAYER_ATTACK)
-                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+        if (ModList.get().isLoaded("pml")) return PMLCompat.isPMLMeleeAttack(source);
+        return !source.isIndirect() && (source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
     }
 
     public static boolean shouldDestroyWornItemsOnDeath(LivingEntity entity) {
