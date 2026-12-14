@@ -9,7 +9,7 @@ version = "${version}"
 displayName = "RLArtifacts"
 logoFile = "logo.png"
 authors = "ochotonida, keletu"
-description = "The RLArtifacts accessory selection and mechanics, ported to Minecraft 26.1.2."
+description = "Adds various new powerful uncraftable items to make exploration a bit more interesting."
 
 [[mixins]]
 config = "mixins.artifacts.json"
