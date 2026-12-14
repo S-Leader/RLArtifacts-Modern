@@ -1,122 +1,138 @@
 package artifacts.client.item.renderer;
 
-import artifacts.client.item.model.ArmsModel;
-import artifacts.platform.PlatformServices;
+import artifacts.client.item.ArmsModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.PlayerModelType;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Function;
+public class GloveArtifactRenderer extends ArtifactRenderer {
 
-public class GloveArtifactRenderer implements ArtifactRenderer {
+    private final Identifier wideTexture;
+    private final Identifier slimTexture;
+    private final Identifier wideGlowTexture;
+    private final Identifier slimGlowTexture;
+    private final ArmsModelSet<HumanoidModel<HumanoidRenderState>> models;
 
-    private final ResourceLocation wideTexture;
-    private final ResourceLocation slimTexture;
-    private final ArmsModel wideModel;
-    private final ArmsModel slimModel;
-
-    public GloveArtifactRenderer(String name, Function<Boolean, ArmsModel> model) {
-        this(ArtifactRenderer.getTexturePath(name, "%s_wide".formatted(name)), ArtifactRenderer.getTexturePath(name, "%s_slim".formatted(name)), model);
-    }
-
-    public GloveArtifactRenderer(String wideTexture, String slimTexture, Function<Boolean, ArmsModel> model) {
-        this(ArtifactRenderer.getTexturePath(wideTexture), ArtifactRenderer.getTexturePath(slimTexture), model);
-    }
-
-    public GloveArtifactRenderer(ResourceLocation wideTexture, ResourceLocation slimTexture, Function<Boolean, ArmsModel> model) {
+    protected GloveArtifactRenderer(
+            Identifier wideTexture,
+            Identifier slimTexture,
+            @Nullable Identifier wideGlowTexture,
+            @Nullable Identifier slimGlowTexture,
+            ArmsModelSet<HumanoidModel<HumanoidRenderState>> models
+    ) {
         this.wideTexture = wideTexture;
         this.slimTexture = slimTexture;
-        this.wideModel = model.apply(false);
-        this.slimModel = model.apply(true);
+        this.wideGlowTexture = wideGlowTexture;
+        this.slimGlowTexture = slimGlowTexture;
+        this.models = models;
     }
 
-    @Nullable
-    public static GloveArtifactRenderer getGloveRenderer(ItemStack stack) {
-        if (!stack.isEmpty() && PlatformServices.platformHelper.getArtifactRenderer(stack.getItem()) instanceof GloveArtifactRenderer gloveRenderer) {
-            return gloveRenderer;
-        }
-        return null;
+    public static GloveArtifactRenderer create(String name, ArmsModelSet<HumanoidModel<HumanoidRenderState>> models) {
+        return create("%s/%s_wide".formatted(name, name), "%s/%s_slim".formatted(name, name), models);
     }
 
-    protected ResourceLocation getTexture(boolean hasSlimArms) {
-        return hasSlimArms ? slimTexture : wideTexture;
+    public static GloveArtifactRenderer create(String wideTextureName, String slimTextureName, ArmsModelSet<HumanoidModel<HumanoidRenderState>> models) {
+        return new GloveArtifactRenderer(getTextureId(wideTextureName), getTextureId(slimTextureName), null, null, models);
     }
 
-    protected ArmsModel getModel(boolean hasSlimArms) {
-        return hasSlimArms ? slimModel : wideModel;
+    public static GloveArtifactRenderer createGlowing(String name, ArmsModelSet<HumanoidModel<HumanoidRenderState>> models) {
+        return new GloveArtifactRenderer(
+                getTextureId("%s/%s_wide".formatted(name, name)),
+                getTextureId("%s/%s_slim".formatted(name, name)),
+                getTextureId("%s/%s_wide_overlay".formatted(name, name)),
+                getTextureId("%s/%s_slim_overlay".formatted(name, name)),
+                models
+        );
     }
 
-    protected static boolean hasSlimArms(Entity entity) {
-        return entity instanceof AbstractClientPlayer player && player.getModelName().equals("slim");
+    private static PlayerModelType getModelType(LivingEntityRenderState renderState) {
+        return renderState instanceof AvatarRenderState avatarRenderState ? avatarRenderState.skin.model() : PlayerModelType.WIDE;
+    }
+
+    private static HumanoidArm getArm(HumanoidRenderState renderState, int slotIndex) {
+        InteractionHand hand = slotIndex % 2 == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        return hand == InteractionHand.MAIN_HAND ? renderState.mainArm : renderState.mainArm.getOpposite();
     }
 
     @Override
-    public void render(
-            ItemStack stack,
-            LivingEntity entity,
-            int slotIndex,
-            PoseStack poseStack,
-            MultiBufferSource multiBufferSource,
-            int light,
-            float limbSwing,
-            float limbSwingAmount,
-            float partialTicks,
-            float ageInTicks,
-            float netHeadYaw,
-            float headPitch
-    ) {
-        boolean hasSlimArms = hasSlimArms(entity);
-        ArmsModel model = getModel(hasSlimArms);
-        InteractionHand hand = slotIndex % 2 == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
-        HumanoidArm handSide = hand == InteractionHand.MAIN_HAND ? entity.getMainArm() : entity.getMainArm().getOpposite();
-
-        model.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        model.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTicks);
-        ArtifactRenderer.followBodyRotations(entity, model);
-
-        renderArm(model, poseStack, multiBufferSource, handSide, light, hasSlimArms, stack.hasFoil());
+    protected Identifier getTexture(HumanoidRenderState renderState) {
+        if (getModelType(renderState) == PlayerModelType.SLIM) {
+            return slimTexture;
+        }
+        return wideTexture;
     }
 
-    protected void renderArm(ArmsModel model, PoseStack matrixStack, MultiBufferSource buffer, HumanoidArm handSide, int light, boolean hasSlimArms, boolean hasFoil) {
-        RenderType renderType = model.renderType(getTexture(hasSlimArms));
-        VertexConsumer vertexBuilder = ItemRenderer.getFoilBuffer(buffer, renderType, false, hasFoil);
-        model.renderArm(handSide, matrixStack, vertexBuilder, light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+    @Override
+    protected @Nullable Identifier getFullBrightOverlayTexture(HumanoidRenderState renderState) {
+        if (getModelType(renderState) == PlayerModelType.SLIM) {
+            return slimGlowTexture;
+        }
+        return wideGlowTexture;
     }
 
-    public final void renderFirstPersonArm(PoseStack matrixStack, MultiBufferSource buffer, int light, AbstractClientPlayer player, HumanoidArm side, boolean hasFoil) {
-        if (!player.isSpectator()) {
-            boolean hasSlimArms = hasSlimArms(player);
-            ArmsModel model = getModel(hasSlimArms);
+    @Override
+    protected HumanoidModel<HumanoidRenderState> getModel(HumanoidRenderState renderState, int slotIndex) {
+        return models.get(getArm(renderState, slotIndex), getModelType(renderState));
+    }
 
-            ModelPart arm = side == HumanoidArm.LEFT ? model.leftArm : model.rightArm;
+    private HumanoidModel<HumanoidRenderState> getModel(HumanoidRenderState renderState, HumanoidArm arm) {
+        return models.get(arm, getModelType(renderState));
+    }
 
-            model.setAllVisible(false);
-            arm.visible = true;
+    public final void renderFirstPersonArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, AbstractClientPlayer player, HumanoidArm arm, boolean hasFoil) {
+        if (player.isSpectator()) {
+            return;
+        }
 
-            model.crouching = false;
-            model.attackTime = model.swimAmount = 0;
-            model.setupAnim(player, 0, 0, 0, 0, 0);
-            arm.xRot = 0;
+        // there's no render state available, so we have to extract one
+        // there might be a better way to do this
+        AvatarRenderer<AbstractClientPlayer> playerRenderer = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
+        AvatarRenderState renderState = playerRenderer.createRenderState(player, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
 
-            renderFirstPersonArm(model, arm, matrixStack, buffer, light, hasSlimArms, hasFoil);
+        HumanoidModel<HumanoidRenderState> model = getModel(renderState, arm);
+
+        // animate artifacts and then reset arms to default position
+        model.setupAnim(renderState);
+        model.leftArm.resetPose();
+        model.rightArm.resetPose();
+
+        // see AvatarRenderer::renderHand
+        model.leftArm.zRot = -0.1F;
+        model.rightArm.zRot = 0.1F;
+
+        ModelPart modelPart = arm == HumanoidArm.LEFT ? model.leftArm : model.rightArm;
+
+        Identifier texture = getTexture(renderState);
+        Identifier glowTexture = getFullBrightOverlayTexture(renderState);
+
+        renderModelPartWithFoil(model, modelPart, poseStack, submitNodeCollector, texture, getLight(packedLight), hasFoil);
+        if (glowTexture != null) {
+            renderModelPartWithFoil(model, modelPart, poseStack, submitNodeCollector, glowTexture, LightCoordsUtil.FULL_BRIGHT, hasFoil);
         }
     }
 
-    protected void renderFirstPersonArm(ArmsModel model, ModelPart arm, PoseStack matrixStack, MultiBufferSource buffer, int light, boolean hasSlimArms, boolean hasFoil) {
-        RenderType renderType = model.renderType(getTexture(hasSlimArms));
-        VertexConsumer builder = ItemRenderer.getFoilBuffer(buffer, renderType, false, hasFoil);
-        arm.render(matrixStack, builder, light, OverlayTexture.NO_OVERLAY);
+    private void renderModelPartWithFoil(Model<?> model, ModelPart modelPart, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, Identifier texture, int packedLight, boolean hasFoil) {
+        RenderType renderType = model.renderType(texture);
+        submitNodeCollector.order(0).submitModelPart(modelPart, poseStack, renderType, packedLight, OverlayTexture.NO_OVERLAY, null);
+        if (hasFoil) {
+            submitNodeCollector.order(1).submitModelPart(modelPart, poseStack, RenderTypes.armorEntityGlint(), packedLight, OverlayTexture.NO_OVERLAY, null);
+        }
     }
 }

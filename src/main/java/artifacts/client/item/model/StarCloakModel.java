@@ -1,7 +1,5 @@
 package artifacts.client.item.model;
 
-import artifacts.registry.ModItems;
-import com.google.common.collect.ImmutableList;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -9,40 +7,21 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
-public class StarCloakModel extends HumanoidModel<LivingEntity> {
-
-    private final ModelPart hoodUp;
-    private final ModelPart hoodDown;
-
+public class StarCloakModel extends HumanoidModel<HumanoidRenderState> {
     public StarCloakModel(ModelPart root) {
-        super(root, RenderType::entityCutoutNoCull);
-        hoodUp = head.getChild("hood_up");
-        hoodDown = body.getChild("hood_down");
+        super(root, RenderTypes::entityCutout);
     }
 
     @Override
-    protected Iterable<ModelPart> headParts() {
-        return ImmutableList.of(head);
-    }
-
-    @Override
-    protected Iterable<ModelPart> bodyParts() {
-        return ImmutableList.of(body);
-    }
-
-    @Override
-    public void setupAnim(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-
-        // The 1.12 layer rendered the hood up only when the head was uncovered.
-        boolean renderHoodUp = entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
-                && !ModItems.PLASTIC_DRINKING_HAT.get().isEquippedBy(entity);
-        hoodUp.visible = renderHoodUp;
-        hoodDown.visible = !renderHoodUp;
+    public void setupAnim(HumanoidRenderState state) {
+        super.setupAnim(state);
+        boolean hoodUp = state.headEquipment.isEmpty()
+                && !artifacts.client.item.EquipmentRenderState.from(state).wearingDrinkingHat;
+        head.getChild("hood_up").visible = hoodUp;
+        body.getChild("hood_down").visible = !hoodUp;
     }
 
     public static MeshDefinition createStarCloak() {
@@ -53,6 +32,7 @@ public class StarCloakModel extends HumanoidModel<LivingEntity> {
         // those cubes with the cloak texture creates the blue sheet in front of
         // the player, so replace the two rendered base parts with empty pivots.
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
+        head.clearRecursively();
         PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
 
         // Keep the original 1.12 hierarchy and pivots exactly. Flattening these
@@ -92,6 +72,9 @@ public class StarCloakModel extends HumanoidModel<LivingEntity> {
                 CubeListBuilder.create().texOffs(0, 44).addBox(-5.0F, -33.5F, -5.0F, 10.0F, 10.0F, 10.0F),
                 PartPose.offset(0.0F, 24.0F, 0.0F)
         );
+        for (String part : new String[]{"left_arm", "right_arm", "left_leg", "right_leg"}) {
+            root.clearChild(part).clearRecursively();
+        }
         return mesh;
     }
 }

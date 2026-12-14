@@ -1,24 +1,35 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "artifacts.mixins",
-  "compatibilityLevel": "JAVA_17",
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  },
+  "package": "artifacts.mixin",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "accessors.LivingEntityAccessor",
-    "accessors.MobEffectInstanceAccessor",
+    "ability.LivingEntityMixin",
+    "ability.PlayerMixin",
+    "ability.damageimmunity.LivingEntityMixin",
+    "ability.piglinloved.PiglinAiMixin",
+    "ability.retaliation.EnchantmentHelperMixin",
     "accessors.MobAccessor",
+    "accessors.MobEffectInstanceAccessor",
+    "attribute.LivingEntityMixin",
+    "attribute.PlayerMixin",
+    "attribute.flatulence.EntityMixin",
     "debug.TagLoaderMixin",
-    "gamerule.BooleanValueInvoker",
-    "gamerule.IntegerValueInvoker",
-    "item.umbrella.EntityMixin",
-    "item.wearable.NaturalSpawnerMixin",
-    "item.wearable.pendant.EnchantmentHelperMixin"
+    "item.ItemStackMixin",
+    "item.NaturalSpawnerMixin",
+    "item.umbrella.EntityMixin"
   ],
   "client": [
+    "accessors.client.GuiAccessor",
     "accessors.client.LivingEntityRendererAccessor",
+    "client.LivingEntityRendererMixin",
+    "client.LivingEntityRenderStateMixin",
+    "item.pocketpiston.client.LivingEntityMixin",
     "item.umbrella.client.HumanoidModelMixin",
-    "item.wearable.pocketpiston.client.ItemInHandLayerMixin",
-    "item.wearable.pocketpiston.client.LivingEntityMixin"
+    "item.umbrella.client.ItemInHandRendererMixin"
   ],
   "server": [
     "item.umbrella.server.ServerGamePacketListenerImplMixin"
@@ -26,5 +37,7 @@
   "injectors": {
     "defaultRequire": 1
   },
-  "refmap": "artifacts.refmap.json"
+  "overwrites": {
+    "requireAnnotations": true
+  }
 }

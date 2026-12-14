@@ -1,12 +1,11 @@
 package artifacts.util;
 
-import artifacts.integration.PMLCompat;
-import artifacts.mixins.accessors.LivingEntityAccessor;
+import artifacts.registry.ModDataComponents;
+import artifacts.registry.ModTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.fml.ModList;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 public class DamageSourceHelper {
@@ -20,19 +19,16 @@ public class DamageSourceHelper {
     }
 
     public static boolean isMeleeAttack(DamageSource source) {
-        return !source.isIndirect() &&
-                ((source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO))
-                        || (ModList.get().isLoaded("pml") && PMLCompat.isPMLMeleeAttack(source)));
+        return source.isDirect() && (source.is(ModTags.IS_MELEE) || artifacts.integration.PMLCompat.isMeleeAttack(source));
     }
 
-    public static boolean shouldDestroyWornItemsOnDeath(LivingEntity entity) {
-        return entity instanceof Mob && !wasLastHurtByPlayer(entity);
+    public static boolean shouldDestroyWornItemOnDeath(LivingEntity entity, ItemStack stack) {
+        return stack.has(ModDataComponents.EQUIPABLE.get())
+                && entity instanceof Mob
+                && !wasLastHurtByPlayer(entity);
     }
 
     public static boolean wasLastHurtByPlayer(LivingEntity entity) {
-        if (entity instanceof LivingEntityAccessor mob) {
-            return mob.getLastHurtByPlayerTime() > 0 && mob.getLastHurtByPlayer() != null;
-        }
-        return false;
+        return entity.getLastHurtByPlayerMemoryTime() > 0 && entity.getLastHurtByPlayer() != null;
     }
 }

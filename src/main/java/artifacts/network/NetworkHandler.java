@@ -1,46 +1,71 @@
 package artifacts.network;
 
-import artifacts.Artifacts;
+import artifacts.network.payload.DoubleJumpPacket;
+import artifacts.network.payload.PlaySoundAtPlayerPacket;
+import artifacts.network.payload.UpdateConfigValuePacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
 
-import java.util.Collection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 public class NetworkHandler {
 
-    private static final String PROTOCOL = "1";
-    public static final Channel CHANNEL = new Channel();
+    public static final List<PayloadHandler<?>> SERVERBOUND_HANDLERS = new ArrayList<>();
+    public static final List<PayloadHandler<?>> CLIENTBOUND_HANDLERS = new ArrayList<>();
 
-    public static void register() {
-        int id = 0;
-        CHANNEL.channel.registerMessage(id++, BooleanGameRuleChangedPacket.class, BooleanGameRuleChangedPacket::encode, BooleanGameRuleChangedPacket::new, BooleanGameRuleChangedPacket::apply);
-        CHANNEL.channel.registerMessage(id++, IntegerGameRuleChangedPacket.class, IntegerGameRuleChangedPacket::encode, IntegerGameRuleChangedPacket::new, IntegerGameRuleChangedPacket::apply);
-        CHANNEL.channel.registerMessage(id++, DoubleJumpPacket.class, DoubleJumpPacket::encode, DoubleJumpPacket::new, DoubleJumpPacket::apply);
-        CHANNEL.channel.registerMessage(id, PlaySoundAtPlayerPacket.class, PlaySoundAtPlayerPacket::encode, PlaySoundAtPlayerPacket::new, PlaySoundAtPlayerPacket::apply);
+    public static void registerPayloads() {
+        registerClientbound(PlaySoundAtPlayerPacket.TYPE, PlaySoundAtPlayerPacket.CODEC, PlaySoundAtPlayerPacket::apply);
+        registerClientbound(UpdateConfigValuePacket.TYPE, UpdateConfigValuePacket.CODEC, UpdateConfigValuePacket::apply);
+
+        registerServerbound(DoubleJumpPacket.TYPE, DoubleJumpPacket.CODEC, DoubleJumpPacket::apply);
     }
 
-    public static final class Channel {
-        private final SimpleChannel channel = NetworkRegistry.newSimpleChannel(
-                Artifacts.id("networking_channel"),
-                () -> PROTOCOL,
-                PROTOCOL::equals,
-                PROTOCOL::equals
-        );
+    private static <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, Receiver<T> receiver) {
+        SERVERBOUND_HANDLERS.add(new PayloadHandler<>(type, codec, receiver));
+    }
 
-        public void sendToServer(Object message) {
-            channel.sendToServer(message);
-        }
+    private static <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, Receiver<T> receiver) {
+        CLIENTBOUND_HANDLERS.add(new PayloadHandler<>(type, codec, receiver));
+    }
 
-        public void sendToPlayer(ServerPlayer player, Object message) {
-            channel.send(PacketDistributor.PLAYER.with(() -> player), message);
-        }
+    public static void sendToServer(CustomPacketPayload payload) {
+        ClientPacketListener listener = Objects.requireNonNull(Minecraft.getInstance().getConnection());
+        listener.send(new ServerboundCustomPayloadPacket(payload));
+    }
 
-        public void sendToPlayers(Collection<ServerPlayer> players, Object message) {
-            for (ServerPlayer player : players) {
-                sendToPlayer(player, message);
-            }
+    public static void sendToPlayers(Iterable<ServerPlayer> players, CustomPacketPayload payload) {
+        for (ServerPlayer player : players) {
+            sendToPlayer(player, payload);
         }
+    }
+
+    public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
+        sendToClient(player.connection::send, payload);
+    }
+
+    public static void sendToClient(Consumer<Packet<?>> connection, CustomPacketPayload payload) {
+        connection.accept(new ClientboundCustomPayloadPacket(payload));
+    }
+
+    public record PayloadHandler<T extends CustomPacketPayload>(
+            CustomPacketPayload.Type<T> type,
+            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            Receiver<T> receiver
+    ) {
+    }
+
+    @FunctionalInterface
+    public interface Receiver<T extends CustomPacketPayload> {
+        void receive(T value, PayloadContext context);
     }
 }

@@ -1,31 +1,31 @@
 package artifacts.world;
 
 import artifacts.Artifacts;
-import artifacts.config.ModConfig;
-import artifacts.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class CampsiteFeature extends Feature<CampsiteFeatureConfiguration> {
+public class CampsiteFeature extends AbstractCampsiteFeature<CampsiteFeatureConfiguration> {
 
-    public static final ResourceLocation CHEST_LOOT = Artifacts.id("chests/campsite_chest");
-    public static final ResourceLocation BARREL_LOOT = Artifacts.id("chests/campsite_barrel");
+    public static final ResourceKey<LootTable> BARREL_LOOT = Artifacts.key(Registries.LOOT_TABLE, "chests/campsite_barrel");
 
     public CampsiteFeature() {
         super(CampsiteFeatureConfiguration.CODEC);
@@ -65,7 +65,7 @@ public class CampsiteFeature extends Feature<CampsiteFeatureConfiguration> {
             });
         } else {
             Direction bedDirection = random.nextBoolean() ? direction.getClockWise() : direction.getCounterClockWise();
-            BlockState bedBlock = config.beds().getState(random, pos).setValue(BedBlock.FACING, bedDirection);
+            BlockState bedBlock = config.beds().getState(level, random, pos).setValue(BedBlock.FACING, bedDirection);
             setBlock(level, pos, bedBlock.setValue(BedBlock.PART, BedPart.HEAD));
             setBlock(level, pos.relative(bedDirection.getOpposite()), bedBlock.setValue(BedBlock.PART, BedPart.FOOT));
             placeBarrel(level, pos.relative(bedDirection), random);
@@ -82,9 +82,9 @@ public class CampsiteFeature extends Feature<CampsiteFeatureConfiguration> {
 
         Collections.shuffle(positions);
 
-        placeCraftingStation(config, level, positions.remove(0), random, direction.getOpposite());
-        placeFurnace(config, level, positions.remove(0), random, direction.getOpposite());
-        placeChest(level, positions.remove(0), random, direction.getOpposite());
+        placeCraftingStation(config, level, positions.removeFirst(), random, direction.getOpposite());
+        placeFurnace(config, level, positions.removeFirst(), random, direction.getOpposite());
+        placeChest(level, positions.removeFirst(), random, direction.getOpposite(), config.chestConfig());
 
         return true;
     }
@@ -101,7 +101,7 @@ public class CampsiteFeature extends Feature<CampsiteFeatureConfiguration> {
                 .filter(pos -> Math.abs(pos.getX() - origin.getX()) < 2 || Math.abs(pos.getZ() - origin.getZ()) < 2)
                 .forEach(pos -> {
                     if (!level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP)) {
-                        setBlock(level, pos, config.floor().getState(random, pos));
+                        setBlock(level, pos, config.floor().getState(level, random, pos));
                     } else if (random.nextBoolean()) {
                         if (level.getBlockState(pos).is(Blocks.DEEPSLATE)) {
                             setBlock(level, pos, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
@@ -113,40 +113,40 @@ public class CampsiteFeature extends Feature<CampsiteFeatureConfiguration> {
     }
 
     private void placeCampfire(CampsiteFeatureConfiguration config, WorldGenLevel level, BlockPos origin, RandomSource random) {
-        BlockState campfire = config.unlitCampfires().getState(random, origin);
-        if (ModConfig.common.campsite.allowLightSources.get() && random.nextFloat() < 0.10) {
-            campfire = config.litCampfires().getState(random, origin);
+        BlockState campfire = config.unlitCampfires().getState(level, random, origin);
+        if (Artifacts.CONFIG.general.campsite.allowLightSources.get() && random.nextFloat() < 0.10) {
+            campfire = config.litCampfires().getState(level, random, origin);
         }
         setBlock(level, origin, campfire);
     }
 
     private void placeLightSource(CampsiteFeatureConfiguration config, WorldGenLevel level, BlockPos pos, RandomSource random) {
         if (random.nextFloat() < 0.5) {
-            BlockState lightSource = config.unlitLightSources().getState(random, pos);
-            if (ModConfig.common.campsite.allowLightSources.get() && random.nextFloat() < 0.30) {
-                lightSource = config.lightSources().getState(random, pos);
+            BlockState lightSource = config.unlitLightSources().getState(level, random, pos);
+            if (Artifacts.CONFIG.general.campsite.allowLightSources.get() && random.nextFloat() < 0.30) {
+                lightSource = config.lightSources().getState(level, random, pos);
             }
             setBlock(level, pos, lightSource);
         }
     }
 
     private void placeCraftingStation(CampsiteFeatureConfiguration config, WorldGenLevel level, BlockPos pos, RandomSource random, Direction facing) {
-        BlockState craftingStation = config.craftingStations().getState(random, pos);
+        BlockState craftingStation = config.craftingStations().getState(level, random, pos);
         if (craftingStation.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             craftingStation = craftingStation.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
         }
         setBlock(level, pos, craftingStation);
         if (random.nextInt(3) == 0) {
-            setBlock(level, pos.above(), config.decorations().getState(random, pos));
+            setBlock(level, pos.above(), config.decorations().getState(level, random, pos));
         }
     }
 
     private void placeFurnace(CampsiteFeatureConfiguration config, WorldGenLevel level, BlockPos pos, RandomSource random, Direction facing) {
-        BlockState furnace = config.furnaces().getState(random, pos);
+        BlockState furnace = config.furnaces().getState(level, random, pos);
         furnace = furnace.setValue(FurnaceBlock.FACING, facing);
         setBlock(level, pos, furnace);
         if (random.nextBoolean()) {
-            setBlock(level, pos.above(), config.furnaceChimneys().getState(random, pos));
+            setBlock(level, pos.above(), config.furnaceChimneys().getState(level, random, pos));
         }
     }
 
@@ -158,30 +158,6 @@ public class CampsiteFeature extends Feature<CampsiteFeatureConfiguration> {
             barrel = barrel.setValue(BarrelBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(random));
         }
         setBlock(level, pos, barrel);
-        RandomizableContainerBlockEntity.setLootTable(level, random, pos, BARREL_LOOT);
-    }
-
-    public void placeChest(WorldGenLevel level, BlockPos pos, RandomSource random, Direction facing) {
-        BlockState chest;
-        if (random.nextInt(8) == 0) {
-            setBlock(level, pos.below(), Blocks.TNT.defaultBlockState());
-            chest = Blocks.TRAPPED_CHEST.defaultBlockState();
-            setBlock(level, pos, Blocks.TRAPPED_CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(random)));
-        } else if (ModConfig.common.campsite.useModdedChests.get()) {
-            chest = ModTags.getTag(ModTags.CAMPSITE_CHESTS)
-                    .getRandomElement(random)
-                    .map(Holder::value)
-                    .orElse(Blocks.CHEST)
-                    .defaultBlockState();
-        } else {
-            chest = Blocks.CHEST.defaultBlockState();
-        }
-
-        if (chest.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-            chest = chest.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
-        }
-        setBlock(level, pos, chest);
-
-        RandomizableContainerBlockEntity.setLootTable(level, random, pos, CHEST_LOOT);
+        RandomizableContainer.setBlockEntityLootTable(level, random, pos, BARREL_LOOT);
     }
 }

@@ -1,0 +1,40 @@
+modLoader = "javafml"
+loaderVersion = "*"
+license = "MIT"
+issueTrackerURL = "https://github.com/S-Leader/RLArtifacts-Modern/issues"
+
+[[mods]]
+modId = "artifacts"
+version = "${version}"
+displayName = "RLArtifacts"
+logoFile = "logo.png"
+authors = "ochotonida, keletu"
+description = "The RLArtifacts accessory selection and mechanics, ported to Minecraft 26.1.2."
+
+[[mixins]]
+config = "mixins.artifacts.json"
+
+[[dependencies.artifacts]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1.2.126,26.2)"
+ordering = "NONE"
+side = "BOTH"
+[[dependencies.artifacts]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1.2]"
+ordering = "NONE"
+side = "BOTH"
+[[dependencies.artifacts]]
+modId = "curios"
+type = "required"
+versionRange = "[15.0.0,16)"
+ordering = "AFTER"
+side = "BOTH"
+[[dependencies.artifacts]]
+modId = "cloth_config"
+type = "optional"
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"

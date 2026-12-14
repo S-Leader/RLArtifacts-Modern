@@ -1,35 +1,91 @@
 package artifacts.client.item.renderer;
 
 import artifacts.Artifacts;
+import artifacts.client.item.model.TransformCopyingHumanoidModel;
+import artifacts.config.value.Value;
+import artifacts.registry.ModDataComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
-public interface ArtifactRenderer {
+public abstract class ArtifactRenderer {
 
-    void render(
+    protected abstract HumanoidModel<HumanoidRenderState> getModel(HumanoidRenderState renderState, int slotIndex);
+
+    protected abstract Identifier getTexture(HumanoidRenderState renderState);
+
+    protected @Nullable Identifier getFullBrightOverlayTexture(HumanoidRenderState renderState) {
+        return null;
+    }
+
+    public void render(
             ItemStack stack,
-            LivingEntity entity,
+            LivingEntityRenderState renderState,
+            EntityModel<?> entityModel,
             int slotIndex,
             PoseStack poseStack,
-            MultiBufferSource multiBufferSource,
-            int light,
-            float limbSwing,
-            float limbSwingAmount,
-            float partialTicks,
-            float ageInTicks,
-            float netHeadYaw,
-            float headPitch
-    );
+            SubmitNodeCollector submitNodeCollector,
+            int light
+    ) {
+        if (entityModel instanceof HumanoidModel<?> humanoidModel) {
+            render(stack, cast(renderState), humanoidModel, slotIndex, poseStack, submitNodeCollector, light);
+        }
+    }
 
-    static ResourceLocation getTexturePath(String... names) {
+    private <S extends HumanoidRenderState> void render(
+            ItemStack stack,
+            S renderState,
+            HumanoidModel<S> entityModel,
+            int slotIndex,
+            PoseStack poseStack,
+            SubmitNodeCollector submitNodeCollector,
+            int light
+    ) {
+        if (renderState.entityType == EntityType.PLAYER) {
+            if (!Artifacts.CONFIG.client.showArtifactsOnPlayers.get()) {
+                return;
+            }
+            Value<Boolean> hideWhenInvisible = stack.get(ModDataComponents.HIDE_WHEN_INVISIBLE.get());
+            if (renderState.isInvisible && hideWhenInvisible != null && hideWhenInvisible.get()) {
+                return;
+            }
+        }
+
+        HumanoidModel<HumanoidRenderState> artifactModel = getModel(renderState, slotIndex);
+        Model<S> model = TransformCopyingHumanoidModel.create(entityModel, artifactModel);
+
+        Identifier texture = getTexture(renderState);
+        Identifier glowTexture = getFullBrightOverlayTexture(renderState);
+
+        poseStack.pushPose();
+        transformPose(renderState, poseStack);
+        renderModelWithFoil(model, renderState, poseStack, submitNodeCollector, texture, getLight(light), stack.hasFoil());
+        if (glowTexture != null) {
+            renderModelWithFoil(model, renderState, poseStack, submitNodeCollector, glowTexture, LightCoordsUtil.FULL_BRIGHT, stack.hasFoil());
+        }
+        poseStack.popPose();
+    }
+
+    protected void transformPose(HumanoidRenderState renderState, PoseStack poseStack) {
+    }
+
+    protected int getLight(int packedLight) {
+        return packedLight;
+    }
+
+    protected static Identifier getTextureId(String... names) {
         StringBuilder path = new StringBuilder("textures/entity/wearable");
         for (String name : names) {
             path.append('/');
@@ -39,17 +95,34 @@ public interface ArtifactRenderer {
         return Artifacts.id(path.toString());
     }
 
-    static void followBodyRotations(final LivingEntity livingEntity, final HumanoidModel<LivingEntity> model) {
-        EntityRenderer<? super LivingEntity> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(livingEntity);
-
-        if (renderer instanceof LivingEntityRenderer) {
-            @SuppressWarnings("unchecked")
-            LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>> livingRenderer = (LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>) renderer;
-            EntityModel<LivingEntity> entityModel = livingRenderer.getModel();
-
-            if (entityModel instanceof HumanoidModel<LivingEntity> bipedModel) {
-                bipedModel.copyPropertiesTo(model);
-            }
+    protected static <S extends HumanoidRenderState> void renderModelWithFoil(Model<S> model, S renderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, Identifier texture, int packedLight, boolean hasFoil) {
+        RenderType renderType = model.renderType(texture);
+        submitNodeCollector.order(0).submitModel(
+                model,
+                renderState,
+                poseStack,
+                renderType,
+                packedLight,
+                OverlayTexture.NO_OVERLAY,
+                renderState.outlineColor,
+                null
+        );
+        if (hasFoil) {
+            submitNodeCollector.order(1).submitModel(
+                    model,
+                    renderState,
+                    poseStack,
+                    RenderTypes.armorEntityGlint(),
+                    packedLight,
+                    OverlayTexture.NO_OVERLAY,
+                    renderState.outlineColor,
+                    null
+            );
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T cast(Object object) {
+        return (T) object;
     }
 }

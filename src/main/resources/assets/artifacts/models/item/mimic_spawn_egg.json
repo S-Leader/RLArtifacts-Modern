@@ -6,6 +6,7 @@
   ],
   "textures": {
     "chest": "minecraft:entity/chest/normal",
+    "particle": "minecraft:entity/chest/normal",
     "mimic": "artifacts:entity/mimic"
   },
   "elements": [
@@ -104,7 +105,7 @@
         15
       ],
       "rotation": {
-        "angle": -45,
+        "angle": -30,
         "axis": "x",
         "origin": [
           8,
@@ -187,7 +188,7 @@
         16
       ],
       "rotation": {
-        "angle": -45,
+        "angle": -30,
         "axis": "x",
         "origin": [
           8,
@@ -391,7 +392,7 @@
         14
       ],
       "rotation": {
-        "angle": -45,
+        "angle": -30,
         "axis": "x",
         "origin": [
           8,
@@ -432,7 +433,7 @@
         14.01
       ],
       "rotation": {
-        "angle": -45,
+        "angle": -30,
         "axis": "x",
         "origin": [
           8,
@@ -473,7 +474,7 @@
         14
       ],
       "rotation": {
-        "angle": -45,
+        "angle": -30,
         "axis": "x",
         "origin": [
           8,
@@ -591,7 +592,7 @@
         14
       ],
       "rotation": {
-        "angle": -45,
+        "angle": -30,
         "axis": "x",
         "origin": [
           8,

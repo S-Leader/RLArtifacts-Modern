@@ -1,31 +1,19 @@
 package artifacts.client.item.renderer;
 
-import artifacts.client.item.model.NecklaceModel;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 
-/**
- * Restores the crouching translation used by the original 1.12.2 amulet layer.
- */
-public class NecklaceArtifactRenderer extends GenericArtifactRenderer {
+public class NecklaceArtifactRenderer extends SimpleArtifactRenderer {
 
-    public NecklaceArtifactRenderer(String name, NecklaceModel model) {
-        super(name, model);
+    public NecklaceArtifactRenderer(String name, HumanoidModel<HumanoidRenderState> model) {
+        super(getTextureId(name), null, model);
     }
 
     @Override
-    public void render(ItemStack stack, LivingEntity entity, int slotIndex, PoseStack poseStack,
-                       MultiBufferSource multiBufferSource, int light, float limbSwing,
-                       float limbSwingAmount, float partialTicks, float ageInTicks,
-                       float netHeadYaw, float headPitch) {
-        poseStack.pushPose();
-        if (entity.isCrouching()) {
-            poseStack.translate(0.0D, 0.2D, 0.0D);
+    protected void transformPose(HumanoidRenderState state, PoseStack poseStack) {
+        if (state.isCrouching) {
+            poseStack.translate(0, 0.2, 0);
         }
-        super.render(stack, entity, slotIndex, poseStack, multiBufferSource, light, limbSwing,
-                limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch);
-        poseStack.popPose();
     }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "artifacts:power_glove",
+    "artifacts:feral_claws"
+  ],
+  "result": {
+    "count": 1,
+    "id": "artifacts:mechanical_glove"
+  }
+}

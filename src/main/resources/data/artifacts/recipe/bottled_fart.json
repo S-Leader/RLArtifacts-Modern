@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "artifacts:cloud_in_a_bottle",
+    "artifacts:whoopee_cushion"
+  ],
+  "result": {
+    "count": 1,
+    "id": "artifacts:bottled_fart"
+  }
+}

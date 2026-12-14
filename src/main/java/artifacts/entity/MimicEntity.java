@@ -1,10 +1,8 @@
 package artifacts.entity;
 
-import artifacts.Artifacts;
 import artifacts.registry.ModSoundEvents;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -21,18 +19,24 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Objects;
 
 public class MimicEntity extends Mob implements Enemy {
 
-    public static final ResourceLocation LOOT_TABLE = Artifacts.id("entities/mimic");
+    private static final int DORMANT_TICK_RATE = 20;
 
     public int ticksInAir;
     public int attackCooldown;
     public boolean isDormant;
     public Direction facing;
+    private int tickRate = 1;
 
     public MimicEntity(EntityType<? extends MimicEntity> type, Level world) {
         super(type, world);
@@ -41,7 +45,12 @@ public class MimicEntity extends Mob implements Enemy {
     }
 
     public static AttributeSupplier.Builder createMobAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.MOVEMENT_SPEED, 0.8).add(Attributes.ATTACK_DAMAGE, 5);
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 60)
+                .add(Attributes.FOLLOW_RANGE, 16)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
+                .add(Attributes.MOVEMENT_SPEED, 0.8)
+                .add(Attributes.ATTACK_DAMAGE, 5);
     }
 
     public void setFacing(Direction facing) {
@@ -73,43 +82,50 @@ public class MimicEntity extends Mob implements Enemy {
         super.registerGoals();
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new AttackGoal(this));
-        goalSelector.addGoal(3, new FaceRandomGoal(this));
+        goalSelector.addGoal(3, new PanicGoal());
+        goalSelector.addGoal(4, new FaceRandomGoal(this));
         goalSelector.addGoal(5, new HopGoal(this));
-        // noinspection ConstantConditions
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 1, true, false, (entity) -> !isDormant || distanceTo(entity) < getAttribute(Attributes.FOLLOW_RANGE).getValue() / 2.5));
+        targetSelector.addGoal(1, new NearestPlayerTargetGoal());
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putInt("ticksInAir", ticksInAir);
-        compound.putBoolean("isDormant", isDormant);
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("ticksInAir", ticksInAir);
+        output.putBoolean("isDormant", isDormant);
         if (facing != null) {
-            compound.putString("facing", facing.name());
+            output.putString("facing", facing.name());
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        ticksInAir = compound.getInt("ticksInAir");
-        if (compound.contains("facing")) {
-            setFacing(Direction.byName(compound.getString("facing").toLowerCase()));
-        } else {
-            setFacing(null);
-        }
-        setDormant(compound.getBoolean("isDormant"));
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        ticksInAir = input.getIntOr("ticksInAir", 0);
+        setFacing(Direction.byName(input.getStringOr("facing", "").toLowerCase(Locale.ENGLISH)));
+        setDormant(input.getBooleanOr("isDormant", false));
     }
 
     @Override
     public void tick() {
+        if (tickCount % 20 == 0) {
+            if (!isDormant || level().isClientSide()
+                    || !onGround() || isDeadOrDying()
+                    || isPassenger() || !getPassengers().isEmpty()
+                    || level().getNearestPlayer(this, 32) != null) {
+                tickRate = 1;
+            } else {
+                tickRate = DORMANT_TICK_RATE;
+            }
+        }
+
+        if (tickCount % tickRate != 0) {
+            return;
+        }
         super.tick();
 
         if (isInWater()) {
             ticksInAir = 0;
-            if (isDormant) {
-                setDormant(false);
-            }
         } else if (!onGround()) {
             ticksInAir++;
         } else {
@@ -126,11 +142,18 @@ public class MimicEntity extends Mob implements Enemy {
 
     @Override
     public void playerTouch(Player player) {
-        super.playerTouch(player);
-        // noinspection ConstantConditions
-        if (attackCooldown <= 0 && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL && distanceToSqr(player.getBoundingBox().getCenter().subtract(0, getBoundingBox().getYsize() / 2, 0)) < 1 && player.hurt(damageSources().mobAttack(this), (float) getAttribute(Attributes.ATTACK_DAMAGE).getValue())) {
+        if (attackCooldown <= 0
+                && player.level().getDifficulty() != Difficulty.PEACEFUL
+                && isAlive()
+                && isWithinMeleeAttackRange(player)
+                && hasLineOfSight(player)
+        ) {
             attackCooldown = 20;
-            doEnchantDamageEffects(this, player);
+            DamageSource damageSource = this.damageSources().mobAttack(this);
+            float amount = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+            if (player.hurtOrSimulate(damageSource, amount) && level() instanceof ServerLevel level) {
+                EnchantmentHelper.doPostAttackEffects(level, player, damageSource);
+            }
         }
     }
 
@@ -141,13 +164,23 @@ public class MimicEntity extends Mob implements Enemy {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean isPushedByFluid() {
+        return !isDormant;
+    }
+
+    @Override
+    protected int decreaseAirSupply(int i) {
+        return isDormant ? i : super.decreaseAirSupply(i);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.getEntity() instanceof Player player) {
             setTarget(player);
         }
 
         if (ticksInAir <= 0 && source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
-            playSound(ModSoundEvents.MIMIC_HURT.get(), getSoundVolume(), getVoicePitch());
+            playSound(ModSoundEvents.MIMIC_HURT.value(), getSoundVolume(), getVoicePitch());
             return false;
         }
 
@@ -155,30 +188,25 @@ public class MimicEntity extends Mob implements Enemy {
             controller.setDirection(getRandom().nextInt(4) * 90, true);
         }
 
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {
-        return ModSoundEvents.MIMIC_HURT.get();
+        return ModSoundEvents.MIMIC_HURT.value();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSoundEvents.MIMIC_DEATH.get();
+        return ModSoundEvents.MIMIC_DEATH.value();
     }
 
     protected SoundEvent getJumpingSound() {
-        return ModSoundEvents.MIMIC_OPEN.get();
+        return ModSoundEvents.MIMIC_OPEN.value();
     }
 
     protected SoundEvent getLandingSound() {
-        return ModSoundEvents.MIMIC_CLOSE.get();
-    }
-
-    @Override
-    protected ResourceLocation getDefaultLootTable() {
-        return LOOT_TABLE;
+        return ModSoundEvents.MIMIC_CLOSE.value();
     }
 
     protected static class AttackGoal extends Goal {
@@ -195,7 +223,10 @@ public class MimicEntity extends Mob implements Enemy {
         public boolean canUse() {
             LivingEntity target = mimic.getTarget();
 
-            return target instanceof Player player && player.isAlive() && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL && !player.getAbilities().invulnerable;
+            return target instanceof Player player
+                    && player.isAlive()
+                    && player.level().getDifficulty() != Difficulty.PEACEFUL
+                    && !player.getAbilities().invulnerable;
         }
 
         @Override
@@ -208,7 +239,11 @@ public class MimicEntity extends Mob implements Enemy {
         public boolean canContinueToUse() {
             LivingEntity target = mimic.getTarget();
 
-            return target instanceof Player player && player.isAlive() && player.getCommandSenderWorld().getDifficulty() != Difficulty.PEACEFUL && !player.getAbilities().invulnerable && --timeRemaining > 0;
+            return target instanceof Player player
+                    && player.isAlive()
+                    && player.level().getDifficulty() != Difficulty.PEACEFUL
+                    && !player.getAbilities().invulnerable
+                    && --timeRemaining > 0;
         }
 
         @Override
@@ -222,6 +257,55 @@ public class MimicEntity extends Mob implements Enemy {
             if (mimic.getTarget() != null && mimic.getMoveControl() instanceof MimicMovementController controller) {
                 mimic.lookAt(mimic.getTarget(), 10, 10);
                 controller.setDirection(mimic.getYRot(), true);
+            }
+        }
+    }
+
+    protected class PanicGoal extends Goal {
+
+        private int timeRemaining;
+
+        public PanicGoal() {
+            setFlags(EnumSet.of(Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = getTarget();
+
+            return level().getDifficulty() == Difficulty.PEACEFUL
+                    && target instanceof Player player
+                    && player.isAlive()
+                    && !player.getAbilities().invulnerable;
+        }
+
+        @Override
+        public void start() {
+            timeRemaining = 300;
+            super.start();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity target = getTarget();
+
+            return target instanceof Player player
+                    && player.isAlive()
+                    && player.level().getDifficulty() == Difficulty.PEACEFUL
+                    && !player.getAbilities().invulnerable
+                    && --timeRemaining > 0;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+
+            if (isDormant) {
+                return;
+            }
+
+            if (onGround() && getMoveControl() instanceof MimicMovementController controller && controller.jumpDelay >= 10) {
+                controller.setDirection(controller.rotationDegrees + random.nextFloat() * 180 - 90, true);
             }
         }
     }
@@ -304,6 +388,15 @@ public class MimicEntity extends Mob implements Enemy {
             if (mimic.getMoveControl() instanceof MimicMovementController controller) {
                 controller.setSpeed(1);
             }
+        }
+    }
+
+    private class NearestPlayerTargetGoal extends NearestAttackableTargetGoal<Player> {
+
+        public NearestPlayerTargetGoal() {
+            super(MimicEntity.this, Player.class, 1, true, false,
+                    (entity, _) -> entity.canBeSeenAsEnemy() && (!isDormant || distanceTo(entity) < Objects.requireNonNull(getAttribute(Attributes.FOLLOW_RANGE)).getValue() / 2.5)
+            );
         }
     }
 

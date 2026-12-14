@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "artifacts:thorn_pendant",
+    "artifacts:flame_pendant",
+    "artifacts:shock_pendant"
+  ],
+  "result": {
+    "count": 1,
+    "id": "artifacts:ultimate_pendant"
+  }
+}

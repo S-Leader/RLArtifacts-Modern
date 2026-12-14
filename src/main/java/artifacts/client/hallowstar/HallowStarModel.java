@@ -1,9 +1,6 @@
 package artifacts.client.hallowstar;
 
 import artifacts.Artifacts;
-import artifacts.entity.HallowStarEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -11,8 +8,9 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class HallowStarModel extends EntityModel<HallowStarEntity> {
+public class HallowStarModel extends EntityModel<EntityRenderState> {
 
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Artifacts.id("hallow_star"), "main");
 
@@ -20,6 +18,7 @@ public class HallowStarModel extends EntityModel<HallowStarEntity> {
     private final ModelPart starB;
 
     public HallowStarModel(ModelPart root) {
+        super(root);
         starA = root.getChild("star_a");
         starB = root.getChild("star_b");
     }
@@ -40,7 +39,9 @@ public class HallowStarModel extends EntityModel<HallowStarEntity> {
     }
 
     @Override
-    public void setupAnim(HallowStarEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+    public void setupAnim(EntityRenderState state) {
+        super.setupAnim(state);
+        float ageInTicks = state.ageInTicks;
         float yRotation = ageInTicks * ((float) Math.PI / 6.0F);
         float zRotation = ageInTicks * ((float) Math.PI / 15.0F);
         starA.yRot = yRotation;
@@ -49,9 +50,4 @@ public class HallowStarModel extends EntityModel<HallowStarEntity> {
         starB.zRot = zRotation;
     }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        starA.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
-        starB.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
-    }
 }

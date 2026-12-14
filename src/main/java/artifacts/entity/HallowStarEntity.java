@@ -1,15 +1,18 @@
 package artifacts.entity;
 
+import artifacts.Artifacts;
 import artifacts.registry.ModEntityTypes;
-import artifacts.registry.ModGameRules;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -41,7 +44,7 @@ public class HallowStarEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
@@ -79,12 +82,12 @@ public class HallowStarEntity extends ThrowableProjectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!level().isClientSide()) {
+        if (level() instanceof ServerLevel level) {
             if (result instanceof EntityHitResult entityHitResult
                     && entityHitResult.getEntity() instanceof LivingEntity target) {
-                target.hurt(
+                target.hurtServer(level,
                         level().damageSources().indirectMagic(this, getOwner()),
-                        ModGameRules.STAR_CLOAK_DAMAGE.get()
+                        Artifacts.CONFIG.items.starCloak.starDamage.get()
                 );
             }
             level().broadcastEntityEvent(this, (byte) 3);
@@ -113,14 +116,14 @@ public class HallowStarEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        life = tag.getInt("Life");
+        life = tag.getIntOr("Life", 0);
     }
 }

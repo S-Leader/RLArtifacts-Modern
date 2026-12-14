@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#artifacts:slot/belt",
+    "#artifacts:slot/body",
+    "#artifacts:slot/charm",
+    "#artifacts:slot/hands",
+    "#artifacts:slot/head",
+    "#artifacts:slot/necklace",
+    "#artifacts:slot/ring"
+  ]
+}

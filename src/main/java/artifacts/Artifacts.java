@@ -1,99 +1,105 @@
 package artifacts;
 
+import artifacts.config.ConfigManager;
 import artifacts.config.ModConfig;
-import artifacts.curio.WearableArtifactCurio;
-import artifacts.entity.MimicEntity;
-import artifacts.event.ArtifactEventsForge;
-import artifacts.item.wearable.WearableArtifactItem;
+import artifacts.equipment.EquipmentSlotManager;
+import artifacts.integration.minecraft.ArmorSlotProvider;
+import artifacts.network.ConfigurationNetworkHandler;
 import artifacts.network.NetworkHandler;
 import artifacts.registry.*;
 import net.minecraft.core.Registry;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraft.server.MinecraftServer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import top.theillusivec4.curios.api.CuriosCapability;
-import top.theillusivec4.curios.common.capability.CurioItemCapability;
+import org.jetbrains.annotations.Nullable;
 
-@Mod(Artifacts.MOD_ID)
+import java.util.function.Consumer;
+
 public class Artifacts {
 
     public static final String MOD_ID = "artifacts";
     public static final Logger LOGGER = LogManager.getLogger();
 
-    public Artifacts() {
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+    public static ModConfig CONFIG;
 
+    @Nullable
+    private static MinecraftServer currentServer;
 
-        NetworkHandler.register();
-
-        ModSoundEvents.SOUND_EVENTS.register(modBus);
-        ModLootConditions.LOOT_CONDITIONS.register(modBus);
-        ModLootFunctions.LOOT_FUNCTIONS.register(modBus);
-        ModPlacementModifierTypes.PLACEMENT_MODIFIERS.register(modBus);
-        ModItems.CREATIVE_MODE_TABS.register(modBus);
-        ModItems.ITEMS.register(modBus);
-        ModEntityTypes.ENTITY_TYPES.register(modBus);
-        ModFeatures.FEATURES.register(modBus);
-        if (FMLEnvironment.dist == Dist.CLIENT) {
-            new ArtifactsClient(modBus);
-        }
-
-        modBus.addListener(this::onEntityAttributes);
-
-        MinecraftForge.EVENT_BUS.addGenericListener(ItemStack.class, this::onAttachCapabilities);
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
-        MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
-
-        registerConfig();
-        ArtifactEventsForge.register();
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
-    private void registerConfig() {
-        ModConfig.register();
-    }
-
-    private void onAttachCapabilities(AttachCapabilitiesEvent<ItemStack> event) {
-        if (event.getObject().getItem() instanceof WearableArtifactItem item) {
-            event.addCapability(CuriosCapability.ID_ITEM, CurioItemCapability.createProvider(new WearableArtifactCurio(item, event.getObject())));
-        }
-    }
-
-    private void onEntityAttributes(EntityAttributeCreationEvent event) {
-        event.put(ModEntityTypes.MIMIC.get(), MimicEntity.createMobAttributes().build());
-    }
-
-    private void onServerStarted(ServerStartedEvent event) {
-        ModGameRules.onServerStarted(event.getServer());
-    }
-
-    private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            ModGameRules.onPlayerJoinLevel(player);
-        }
-    }
-
-    public static ResourceLocation id(String path) {
-        return new ResourceLocation(MOD_ID, path);
-    }
-
-    public static ResourceLocation id(String path, String... args) {
-        return new ResourceLocation(MOD_ID, String.format(path, (Object[]) args));
+    public static Identifier id(String path, String... args) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, String.format(path, (Object[]) args));
     }
 
     public static <T> ResourceKey<T> key(ResourceKey<? extends Registry<T>> registry, String path) {
         return ResourceKey.create(registry, id(path));
+    }
+
+    /**
+     * The dedicated server or logical server currently running on this machine. Can be null for clients.
+     */
+    public static @Nullable MinecraftServer getCurrentServer() {
+        return currentServer;
+    }
+
+    public static void setup() {
+        initConfigs();
+        setupIntegrations();
+
+        ConfigurationNetworkHandler.registerPayloads();
+        NetworkHandler.registerPayloads();
+
+        ModDataComponents.DATA_COMPONENT_TYPES.register();
+        ModSoundEvents.SOUND_EVENTS.register();
+        ModLootConditions.LOOT_CONDITION_TYPES.register();
+        ModLootFunctions.LOOT_FUNCTION_TYPES.register();
+        ModPlacementModifierTypes.PLACEMENT_MODIFIER_TYPES.register();
+        ModAttributes.ATTRIBUTES.register();
+        ModEntityTypes.ENTITY_TYPES.register();
+        ModItems.ITEMS.register();
+        ModItems.CREATIVE_MODE_TABS.register();
+        ModFeatures.FEATURES.register();
+        ModGameEvents.GAME_EVENTS.register();
+    }
+
+    public static void initConfigs() {
+        CONFIG = new ModConfig();
+        CONFIG.setup();
+        // Read config as early as possible
+        for (ConfigManager config : CONFIG.configs.values()) {
+            config.readValuesFromConfig(true);
+        }
+    }
+
+    public static void setupIntegrations() {
+        EquipmentSlotManager.register(new ArmorSlotProvider());
+    }
+
+    public static void onServerStarting(MinecraftServer server) {
+        currentServer = server;
+    }
+
+    public static void onServerStopping() {
+        currentServer = null;
+    }
+
+    public static void onClientDisconnect() {
+        // Re-read all values from the config after disconnecting from a server,
+        // to restore any values that were overridden with the server's value
+        for (ConfigManager config : CONFIG.configs.values()) {
+            config.readValuesFromConfig(true);
+        }
+    }
+
+    public static void onSendConfiguration(Consumer<Packet<?>> connection) {
+        // Send synced config values to connecting client
+        for (ConfigManager config : CONFIG.configs.values()) {
+            config.sendToClient(connection);
+        }
     }
 }

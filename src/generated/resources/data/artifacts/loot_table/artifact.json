@@ -1,0 +1,102 @@
+{
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:antidote_vessel",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:bubble_wrap",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:cloud_in_a_bottle",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:feral_claws",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:flame_pendant",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:lucky_clover",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:magma_stone",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:panic_necklace",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:pocket_piston",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:power_glove",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:sacrificial_amulet",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:shock_pendant",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:star_cloak",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:thorn_pendant",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:vampiric_glove",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:loot_table",
+          "weight": 8,
+          "value": "artifacts:items/drinking_hat"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:umbrella",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "artifacts:whoopee_cushion",
+          "weight": 5
+        }
+      ],
+      "name": "main",
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "artifacts:artifact"
+}

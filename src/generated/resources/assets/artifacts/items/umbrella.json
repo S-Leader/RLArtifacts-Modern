@@ -1,0 +1,39 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:condition",
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "artifacts:item/umbrella_held_idle"
+          },
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "artifacts:item/umbrella_held_blocking"
+          },
+          "property": "minecraft:using_item"
+        },
+        "when": [
+          "firstperson_lefthand",
+          "firstperson_righthand",
+          "thirdperson_lefthand",
+          "thirdperson_righthand"
+        ]
+      },
+      {
+        "when": "head",
+        "model": {
+          "type": "minecraft:model",
+          "model": "artifacts:item/umbrella_held_idle"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "artifacts:item/umbrella_gui"
+    },
+    "property": "minecraft:display_context"
+  }
+}

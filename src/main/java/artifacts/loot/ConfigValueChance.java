@@ -1,29 +1,26 @@
 package artifacts.loot;
 
-import artifacts.config.ModConfig;
+import artifacts.Artifacts;
 import artifacts.registry.ModLootConditions;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonSerializationContext;
-import net.minecraft.util.GsonHelper;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 
-import java.util.Locale;
 import java.util.function.Supplier;
 
-public class ConfigValueChance implements LootItemCondition {
+public record ConfigValueChance(ChanceConfig chanceConfig) implements LootItemCondition {
 
-    private final ChanceConfig chanceConfig;
-
-    private ConfigValueChance(ChanceConfig chanceConfig) {
-        this.chanceConfig = chanceConfig;
-    }
+    public static final MapCodec<ConfigValueChance> CODEC = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(ChanceConfig.CODEC.fieldOf("config").forGetter(c -> c.chanceConfig))
+                    .apply(instance, ConfigValueChance::new)
+    );
 
     @Override
-    public LootItemConditionType getType() {
-        return ModLootConditions.CONFIG_VALUE_CHANCE.get();
+    public MapCodec<? extends LootItemCondition> codec() {
+        return ModLootConditions.CONFIG_VALUE_CHANCE.value();
     }
 
     @Override
@@ -39,23 +36,11 @@ public class ConfigValueChance implements LootItemCondition {
         return () -> new ConfigValueChance(ChanceConfig.ENTITY_EQUIPMENT);
     }
 
-    public static class Serializer implements net.minecraft.world.level.storage.loot.Serializer<ConfigValueChance> {
+    private enum ChanceConfig implements StringRepresentable {
+        ARCHAEOLOGY("archaeology", Artifacts.CONFIG.general.archaeologyChance),
+        ENTITY_EQUIPMENT("entity_equipment", Artifacts.CONFIG.general.entityEquipmentChance);
 
-        @Override
-        public void serialize(JsonObject object, ConfigValueChance condition, JsonSerializationContext context) {
-            object.addProperty("config", condition.chanceConfig.name);
-        }
-
-        @Override
-        public ConfigValueChance deserialize(JsonObject object, JsonDeserializationContext context) {
-            ChanceConfig config = ChanceConfig.byName(GsonHelper.getAsString(object, "config"));
-            return new ConfigValueChance(config);
-        }
-    }
-
-    private enum ChanceConfig {
-        ARCHAEOLOGY("archaeology", ModConfig.common.archaeologyChance),
-        ENTITY_EQUIPMENT("entity_equipment", ModConfig.common.entityEquipmentChance);
+        private static final Codec<ChanceConfig> CODEC = StringRepresentable.fromEnum(ChanceConfig::values);
 
         final String name;
         final Supplier<Double> value;
@@ -65,8 +50,9 @@ public class ConfigValueChance implements LootItemCondition {
             this.value = value;
         }
 
-        static ChanceConfig byName(String name) {
-            return valueOf(name.toUpperCase(Locale.ROOT));
+        @Override
+        public String getSerializedName() {
+            return name;
         }
     }
 }

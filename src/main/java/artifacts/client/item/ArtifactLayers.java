@@ -1,85 +1,98 @@
 package artifacts.client.item;
 
 import artifacts.Artifacts;
-import artifacts.client.item.model.*;
+import artifacts.client.hallowstar.HallowStarModel;
+import artifacts.client.item.mesh.ArmsMeshDefinitions;
+import artifacts.client.item.mesh.BeltMeshDefinitions;
+import artifacts.client.item.mesh.BodyMeshDefinitions;
+import artifacts.client.item.mesh.HeadMeshDefinitions;
+import artifacts.client.item.model.BubbleWrapModel;
+import artifacts.client.item.model.SacrificialAmuletModel;
+import artifacts.client.item.model.StarCloakModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerModelType;
 
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class ArtifactLayers {
 
+    public static final ModelLayerLocation AMULET = new ModelLayerLocation(Artifacts.id("sacrificial_amulet"), "main");
+    public static final ModelLayerLocation BUBBLE_WRAP = new ModelLayerLocation(Artifacts.id("bubble_wrap"), "main");
+    public static final ModelLayerLocation STAR_CLOAK = new ModelLayerLocation(Artifacts.id("star_cloak"), "main");
+    public static final ModelLayerLocation ULTIMATE = new ModelLayerLocation(Artifacts.id("ultimate_pendant"), "main");
+
     public static final ModelLayerLocation
             DRINKING_HAT = createLayerLocation("drinking_hat"),
-            PANIC_NECKLACE = createLayerLocation("panic_necklace"),
+
+    PANIC_NECKLACE = createLayerLocation("panic_necklace"),
             PENDANT = createLayerLocation("pendant"),
-            ULTIMATE_PENDANT = createLayerLocation("ultimate_pendant"),
-            LEGACY_AMULET = createLayerLocation("legacy_amulet"),
 
     CLOUD_IN_A_BOTTLE = createLayerLocation("cloud_in_a_bottle"),
             ANTIDOTE_VESSEL = createLayerLocation("antidote_vessel"),
-            BUBBLE_WRAP = createLayerLocation("bubble_wrap"),
-            STAR_CLOAK = createLayerLocation("star_cloak"),
-
-    CLAWS_WIDE = createLayerLocation("claws_wide"),
-            CLAWS_SLIM = createLayerLocation("claws_slim"),
-            GLOVE_WIDE = createLayerLocation("glove_wide"),
-            GLOVE_SLIM = createLayerLocation("glove_slim"),
-            LEGACY_GLOVE_WIDE = createLayerLocation("legacy_glove_wide"),
-            LEGACY_GLOVE_SLIM = createLayerLocation("legacy_glove_slim"),
-            POCKET_PISTON_WIDE = createLayerLocation("pocket_piston_wide"),
-            POCKET_PISTON_SLIM = createLayerLocation("pocket_piston_slim"),
 
     WHOOPEE_CUSHION = createLayerLocation("whoopee_cushion");
 
-    public static ModelLayerLocation claws(boolean hasSlimArms) {
-        return hasSlimArms ? CLAWS_SLIM : CLAWS_WIDE;
-    }
-
-    public static ModelLayerLocation glove(boolean hasSlimArms) {
-        return hasSlimArms ? GLOVE_SLIM : GLOVE_WIDE;
-    }
-
-    public static ModelLayerLocation legacyGlove(boolean hasSlimArms) {
-        return hasSlimArms ? LEGACY_GLOVE_SLIM : LEGACY_GLOVE_WIDE;
-    }
-
-    public static ModelLayerLocation pocketPiston(boolean hasSlimArms) {
-        return hasSlimArms ? POCKET_PISTON_SLIM : POCKET_PISTON_WIDE;
-    }
+    public static final ArmsModelSet<ModelLayerLocation>
+            CLAWS = createArmsLayerLocation("claws"),
+            GLOVE = createArmsLayerLocation("glove"),
+            MECHANICAL_GLOVE = createArmsLayerLocation("mechanical_glove"),
+            POCKET_PISTON = createArmsLayerLocation("pocket_piston");
 
     public static ModelLayerLocation createLayerLocation(String name) {
         return new ModelLayerLocation(Artifacts.id(name), name);
+    }
+
+    public static ArmsModelSet<ModelLayerLocation> createArmsLayerLocation(String name) {
+        return new ArmsModelSet<>(
+                createLayerLocation(name + "_left_wide"),
+                createLayerLocation(name + "_right_wide"),
+                createLayerLocation(name + "_left_slim"),
+                createLayerLocation(name + "_right_slim")
+        );
     }
 
     private static Supplier<LayerDefinition> layer(Supplier<MeshDefinition> mesh, int textureWidth, int textureHeight) {
         return () -> LayerDefinition.create(mesh.get(), textureWidth, textureHeight);
     }
 
-    public static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(DRINKING_HAT, layer(HeadModel::createDrinkingHat, 64, 32));
+    public static void register(LayerRegistration registration) {
+        registration.register(AMULET, () -> LayerDefinition.create(SacrificialAmuletModel.createAmulet(), 32, 16));
+        registration.register(BUBBLE_WRAP, () -> LayerDefinition.create(BubbleWrapModel.createBubbleWrap(), 32, 32));
+        registration.register(STAR_CLOAK, () -> LayerDefinition.create(StarCloakModel.createStarCloak(), 64, 64));
+        registration.register(HallowStarModel.LAYER_LOCATION, HallowStarModel::createLayer);
+        registration.register(ULTIMATE, layer(BodyMeshDefinitions::createUltimatePendant, 64, 32));
 
-        event.registerLayerDefinition(PANIC_NECKLACE, layer(NecklaceModel::createPanicNecklace, 64, 48));
-        event.registerLayerDefinition(PENDANT, layer(NecklaceModel::createPendant, 64, 48));
-        event.registerLayerDefinition(ULTIMATE_PENDANT, layer(NecklaceModel::createUltimatePendant, 64, 32));
-        event.registerLayerDefinition(LEGACY_AMULET, layer(LegacyAmuletModel::createAmulet, 32, 16));
+        registration.register(DRINKING_HAT, layer(HeadMeshDefinitions::createDrinkingHat, 64, 32));
 
-        event.registerLayerDefinition(CLOUD_IN_A_BOTTLE, layer(BeltModel::createCloudInABottle, 32, 32));
-        event.registerLayerDefinition(ANTIDOTE_VESSEL, layer(BeltModel::createAntidoteVessel, 32, 32));
-        event.registerLayerDefinition(BUBBLE_WRAP, layer(BubbleWrapModel::createBubbleWrap, 32, 32));
-        event.registerLayerDefinition(STAR_CLOAK, layer(StarCloakModel::createStarCloak, 64, 64));
+        registration.register(PANIC_NECKLACE, layer(BodyMeshDefinitions::createPanicNecklace, 64, 48));
+        registration.register(PENDANT, layer(BodyMeshDefinitions::createPendant, 64, 48));
 
-        event.registerLayerDefinition(CLAWS_WIDE, layer(() -> ArmsModel.createClaws(false), 32, 16));
-        event.registerLayerDefinition(CLAWS_SLIM, layer(() -> ArmsModel.createClaws(true), 32, 16));
-        event.registerLayerDefinition(GLOVE_WIDE, layer(() -> ArmsModel.createSleevedArms(false), 32, 32));
-        event.registerLayerDefinition(GLOVE_SLIM, layer(() -> ArmsModel.createSleevedArms(true), 32, 32));
-        event.registerLayerDefinition(LEGACY_GLOVE_WIDE, layer(() -> ArmsModel.createLegacySleevedArms(false), 64, 64));
-        event.registerLayerDefinition(LEGACY_GLOVE_SLIM, layer(() -> ArmsModel.createLegacySleevedArms(true), 64, 64));
-        event.registerLayerDefinition(POCKET_PISTON_WIDE, layer(() -> ArmsModel.createPocketPiston(false), 32, 16));
-        event.registerLayerDefinition(POCKET_PISTON_SLIM, layer(() -> ArmsModel.createPocketPiston(true), 32, 16));
+        registration.register(CLOUD_IN_A_BOTTLE, layer(BeltMeshDefinitions::createCloudInABottle, 32, 32));
+        registration.register(ANTIDOTE_VESSEL, layer(BeltMeshDefinitions::createAntidoteVessel, 32, 32));
 
-        event.registerLayerDefinition(WHOOPEE_CUSHION, layer(HeadModel::createWhoopeeCushion, 32, 16));
+        registration.registerArms(CLAWS, ArmsMeshDefinitions::createClaws, 32, 16);
+        registration.registerArms(GLOVE, ArmsMeshDefinitions::createGlove, 32, 32);
+        registration.registerArms(MECHANICAL_GLOVE, ArmsMeshDefinitions::createMechanicalGlove, 64, 64);
+        registration.registerArms(POCKET_PISTON, ArmsMeshDefinitions::createPocketPiston, 32, 16);
+
+        registration.register(WHOOPEE_CUSHION, layer(HeadMeshDefinitions::createWhoopeeCushion, 32, 16));
+    }
+
+    @FunctionalInterface
+    public interface LayerRegistration {
+
+        void register(ModelLayerLocation layerLocation, Supplier<LayerDefinition> supplier);
+
+        default void registerArms(ArmsModelSet<ModelLayerLocation> layerLocations, Function<Boolean, MeshDefinition> factory, int textureWidth, int textureHeight) {
+            for (PlayerModelType modelType : PlayerModelType.values()) {
+                for (HumanoidArm arm : HumanoidArm.values()) {
+                    register(layerLocations.get(arm, modelType), layer(() -> ArmsMeshDefinitions.retainArm(factory.apply(modelType == PlayerModelType.SLIM), arm), textureWidth, textureHeight));
+                }
+            }
+        }
     }
 }

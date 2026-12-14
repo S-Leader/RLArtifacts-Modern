@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "artifacts:vampiric_glove",
+    "artifacts:shock_pendant"
+  ],
+  "result": {
+    "count": 1,
+    "id": "artifacts:electric_shock_glove"
+  }
+}

@@ -1,22 +1,15 @@
 package artifacts.registry;
 
-import artifacts.Artifacts;
 import artifacts.loot.ReplaceWithLootTableFunction;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.storage.loot.Serializer;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
-import net.minecraftforge.registries.DeferredRegister;
-
-import java.util.function.Supplier;
 
 public class ModLootFunctions {
 
-    public static final DeferredRegister<LootItemFunctionType> LOOT_FUNCTIONS = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Artifacts.MOD_ID);
+    public static final Register<MapCodec<? extends LootItemFunction>> LOOT_FUNCTION_TYPES = Register.create(Registries.LOOT_FUNCTION_TYPE);
 
-    public static final RegistrySupplier<LootItemFunctionType> REPLACE_WITH_LOOT_TABLE = register("replace_with_loot_table", ReplaceWithLootTableFunction.Serializer::new);
+    public static final Holder<MapCodec<? extends LootItemFunction>> REPLACE_WITH_LOOT_TABLE = LOOT_FUNCTION_TYPES.register("replace_with_loot_table", () -> ReplaceWithLootTableFunction.CODEC);
 
-    private static RegistrySupplier<LootItemFunctionType> register(String name, Supplier<Serializer<? extends LootItemFunction>> serializer) {
-        return RegistrySupplier.of(LOOT_FUNCTIONS.register(name, () -> new LootItemFunctionType(serializer.get())));
-    }
 }

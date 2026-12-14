@@ -1,8 +1,7 @@
 {
-    "pack": {
-        "description": {
-            "text": "Artifacts' resources"
-        },
-        "pack_format": 15
-    }
+  "pack": {
+    "description": "Artifacts' resources",
+    "min_format": 82,
+    "max_format": 2147483647
+  }
 }
